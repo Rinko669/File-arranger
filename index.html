@@ -2,10 +2,14 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
     <title>Image Group Organizer</title>
     <style>
       :root {
+        color-scheme: light dark;
         --bg: #f3f5f2;
         --panel: #fff;
         --ink: #1d2a24;
@@ -30,6 +34,10 @@
       * {
         box-sizing: border-box;
       }
+      html {
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
       html,
       body {
         margin: 0;
@@ -42,14 +50,18 @@
           system-ui,
           sans-serif;
         min-height: 100vh;
+        min-height: 100dvh;
+        overflow-x: hidden;
       }
       .wrap {
         max-width: 1100px;
         margin: 0 auto;
-        padding: 24px 16px 210px;
+        padding: max(16px, env(safe-area-inset-top))
+          max(14px, env(safe-area-inset-right)) 210px
+          max(14px, env(safe-area-inset-left));
       }
       h1 {
-        font-size: 1.6rem;
+        font-size: clamp(1.3rem, 4.5vw, 1.6rem);
         margin: 0 0 4px;
       }
       .sub {
@@ -60,12 +72,21 @@
         border: 2px dashed var(--line);
         border-radius: 12px;
         background: var(--panel);
-        padding: 24px;
+        padding: clamp(14px, 3vw, 24px);
         text-align: center;
         transition: border-color 0.15s;
       }
       .drop.over {
         border-color: var(--accent);
+      }
+      .taptxt,
+      .phoneTip {
+        display: none;
+      }
+      .phoneTip {
+        color: var(--mute);
+        font-size: 0.85rem;
+        margin: 10px 0 0;
       }
       .row {
         display: flex;
@@ -84,6 +105,7 @@
         color: var(--ink);
         padding: 8px 14px;
         border-radius: 8px;
+        touch-action: manipulation;
       }
       button.primary,
       .btn.primary {
@@ -106,7 +128,8 @@
       }
       button:focus-visible,
       input:focus-visible,
-      select:focus-visible {
+      select:focus-visible,
+      .btn:focus-visible {
         outline: 3px solid var(--accent);
         outline-offset: 2px;
       }
@@ -120,13 +143,17 @@
         color: var(--ink);
         width: 100%;
       }
+      input[type="range"] {
+        accent-color: var(--accent);
+      }
       .opts {
         display: flex;
         flex-wrap: wrap;
-        gap: 18px;
+        gap: 8px 18px;
         justify-content: center;
         margin-top: 14px;
         color: var(--mute);
+        text-align: left;
       }
       .opts label {
         display: flex;
@@ -153,6 +180,7 @@
         color: var(--mute);
         text-align: center;
         min-height: 1.5em;
+        overflow-wrap: anywhere;
       }
       .tune {
         display: none;
@@ -170,7 +198,7 @@
       }
       .tune input[type="range"] {
         flex: 1;
-        min-width: 200px;
+        min-width: 140px;
       }
       .tune small {
         color: var(--mute);
@@ -231,14 +259,18 @@
         gap: 8px;
         align-items: center;
         font-weight: 600;
+        flex: 1 1 260px;
+        min-width: 0;
       }
       .ghead input {
-        min-width: 220px;
+        flex: 1;
+        min-width: 0;
       }
       .ghead .right {
         display: flex;
         gap: 12px;
         align-items: center;
+        flex-wrap: wrap;
       }
       .ghead .count {
         color: var(--mute);
@@ -260,7 +292,8 @@
       .nameWarn .txt,
       .delBox .txt {
         flex: 1;
-        min-width: 220px;
+        min-width: 200px;
+        overflow-wrap: anywhere;
       }
       .delBox select {
         width: auto;
@@ -268,7 +301,7 @@
       }
       .items {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
         gap: 12px;
         padding: 14px;
       }
@@ -279,6 +312,7 @@
         font-size: 0.8rem;
         display: flex;
         flex-direction: column;
+        min-width: 0;
       }
       .thumb {
         height: 130px;
@@ -293,7 +327,7 @@
       }
       .meta {
         padding: 6px 8px;
-        word-break: break-all;
+        overflow-wrap: anywhere;
         flex: 1;
       }
       .meta small {
@@ -320,10 +354,10 @@
       .empty {
         text-align: center;
         color: var(--mute);
-        padding: 40px;
+        padding: 40px 12px;
       }
 
-      /* ---- "Move to" popup with search ---- */
+      /* ---- "Move to" popup with search (dropdown on big screens, bottom sheet on phones) ---- */
       #mvPop {
         position: fixed;
         z-index: 60;
@@ -334,9 +368,6 @@
         box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
         padding: 8px;
       }
-      #mvPop[hidden] {
-        display: none;
-      }
       #mvList {
         max-height: 220px;
         overflow: auto;
@@ -344,6 +375,7 @@
         display: flex;
         flex-direction: column;
         gap: 2px;
+        -webkit-overflow-scrolling: touch;
       }
       #mvPop button {
         display: block;
@@ -354,6 +386,7 @@
         padding: 7px 8px;
         border-radius: 6px;
         font-size: 0.85rem;
+        overflow-wrap: anywhere;
       }
       #mvPop button:hover,
       #mvPop button:focus-visible {
@@ -374,12 +407,39 @@
         color: var(--accent);
         font-weight: 600;
       }
+      #mvPop.sheet {
+        left: 0;
+        right: 0;
+        top: auto;
+        bottom: 0;
+        width: auto;
+        border-radius: 16px 16px 0 0;
+        border-bottom: 0;
+        padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+        max-height: 80vh;
+        max-height: 80dvh;
+        overflow: auto;
+      }
+      #mvPop.sheet #mvList {
+        max-height: min(40vh, 320px);
+        max-height: min(40dvh, 320px);
+      }
+      #mvBack {
+        position: fixed;
+        inset: 0;
+        z-index: 59;
+        background: rgba(0, 0, 0, 0.45);
+      }
+      #mvPop[hidden],
+      #mvBack[hidden] {
+        display: none;
+      }
 
       /* ---- back to top arrow (left side) ---- */
       #toTop {
         position: fixed;
-        left: 12px;
-        bottom: 16px;
+        left: max(12px, env(safe-area-inset-left));
+        bottom: max(16px, env(safe-area-inset-bottom));
         z-index: 50;
         width: 46px;
         height: 46px;
@@ -405,14 +465,14 @@
       /* ---- waifu assistant ---- */
       #waifu {
         position: fixed;
-        right: 12px;
-        bottom: 8px;
+        right: max(12px, env(safe-area-inset-right));
+        bottom: max(8px, env(safe-area-inset-bottom));
         z-index: 50;
         display: flex;
         flex-direction: column;
         align-items: flex-end;
         gap: 10px;
-        max-width: min(300px, calc(100vw - 24px));
+        max-width: min(300px, calc(100vw - 90px));
         pointer-events: none;
       }
       #waifu > * {
@@ -477,13 +537,170 @@
           animation: wbob 1s ease-in-out infinite;
         }
       }
-      @media (max-width: 600px) {
+
+      /* ================= RESPONSIVE ================= */
+      /* big monitors: wider page, bigger thumbnails */
+      @media (min-width: 1400px) {
+        .wrap {
+          max-width: 1360px;
+        }
+        .items {
+          grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+        }
+        .thumb {
+          height: 150px;
+        }
+      }
+      /* tablets */
+      @media (max-width: 900px) {
+        .items {
+          grid-template-columns: repeat(
+            auto-fill,
+            minmax(min(100%, 150px), 1fr)
+          );
+        }
+      }
+      /* phones and small tablets */
+      @media (max-width: 640px) {
+        body {
+          font-size: 14.5px;
+        }
+        .wrap {
+          padding-bottom: 190px;
+        }
+        .sub {
+          font-size: 0.9rem;
+        }
+        .opts {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 10px;
+        }
+        .row .btn,
+        .row button {
+          flex: 1 1 140px;
+          text-align: center;
+        }
+        .summary {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .summary .row {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          width: 100%;
+        }
+        .summary .row #zip {
+          grid-column: 1/-1;
+        }
+        .tune label {
+          gap: 8px;
+        }
+        .tune label > span:first-of-type,
+        .tune label > span:nth-of-type(2) {
+          font-size: 0.85rem;
+        }
+        .ghead {
+          padding: 10px;
+        }
+        .ghead label {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 4px;
+          flex-basis: 100%;
+        }
+        .ghead .right {
+          width: 100%;
+          justify-content: space-between;
+        }
+        .nameWarn,
+        .delBox {
+          padding: 8px 10px;
+        }
+        .delBox select,
+        .nameWarn button,
+        .delBox button {
+          width: 100%;
+        }
+        input[type="text"],
+        select {
+          font-size: 16px;
+        } /* stops iPhone zooming into fields */
+        #waifu {
+          max-width: calc(100vw - 80px);
+        }
         #girl {
-          width: 80px;
-          max-height: 110px;
+          width: 72px;
+          max-height: 96px;
         }
         #bubble {
-          font-size: 0.82rem;
+          font-size: 0.78rem;
+          padding: 6px 10px;
+        }
+        #bubble::after {
+          right: 28px;
+        }
+      }
+      @media (max-width: 480px) {
+        .items {
+          grid-template-columns: repeat(
+            auto-fill,
+            minmax(min(100%, 120px), 1fr)
+          );
+          gap: 10px;
+          padding: 10px;
+        }
+        .thumb {
+          height: 110px;
+        }
+        .item {
+          font-size: 0.76rem;
+        }
+      }
+      /* phones and tablets: no mouse, so no drag and drop */
+      @media (hover: none) {
+        .dragtxt {
+          display: none;
+        }
+        .taptxt {
+          display: inline;
+        }
+        .phoneTip {
+          display: block;
+        }
+      }
+      /* fingers need bigger targets */
+      @media (pointer: coarse) {
+        button,
+        .btn {
+          min-height: 44px;
+        }
+        button.small {
+          min-height: 40px;
+        }
+        .mv,
+        #mvPop button {
+          min-height: 44px;
+        }
+        input[type="text"],
+        select {
+          min-height: 44px;
+        }
+        input[type="range"] {
+          height: 32px;
+        }
+        input[type="checkbox"] {
+          width: 20px;
+          height: 20px;
+        }
+      }
+      /* phone held sideways: no room for the assistant */
+      @media (max-height: 430px) and (orientation: landscape) {
+        #waifu {
+          display: none;
+        }
+        .wrap {
+          padding-bottom: 70px;
         }
       }
     </style>
@@ -494,12 +711,17 @@
       <p class="sub">
         Pick a folder. Duplicates are deleted automatically, pictures that look
         the same are grouped into folders, you name the folders, then download a
-        ZIP. Your pictures never leave your computer, and your progress is saved
+        ZIP. Your pictures never leave your device, and your progress is saved
         in this browser.
       </p>
 
       <div class="drop" id="drop">
-        <div>Drag a folder here, or choose one</div>
+        <div>
+          <span class="dragtxt">Drag a folder here, or choose one</span
+          ><span class="taptxt"
+            >Choose a folder or pictures from your device</span
+          >
+        </div>
         <div class="opts">
           <label
             ><input type="checkbox" id="exact" checked /> Auto-delete duplicates
@@ -527,6 +749,11 @@
             <input type="file" id="files" accept="image/*" multiple hidden />
           </label>
         </div>
+        <p class="phoneTip">
+          On phones and tablets, picking a whole folder is not always available.
+          If it does nothing, tap “Choose images” and select many pictures at
+          once.
+        </p>
         <div class="bar" id="bar"><i id="fill"></i></div>
         <div id="status"></div>
       </div>
@@ -661,6 +888,10 @@
         while (used.has(keyN(n))) n = `${base} ${k++}`;
         return n;
       };
+      const isSheet = () => matchMedia("(max-width:640px)").matches;
+      const isTouch = () => matchMedia("(pointer:coarse)").matches;
+      const reduceMotion = () =>
+        matchMedia("(prefers-reduced-motion:reduce)").matches;
 
       /* ---------- saved progress (IndexedDB) ---------- */
       function openDB() {
@@ -788,8 +1019,14 @@
           $("folder").click();
         }
       };
-      $("folder").onchange = (e) => run([...e.target.files]);
-      $("files").onchange = (e) => run([...e.target.files]);
+      $("folder").onchange = (e) => {
+        run([...e.target.files]);
+        e.target.value = "";
+      };
+      $("files").onchange = (e) => {
+        run([...e.target.files]);
+        e.target.value = "";
+      };
       $("th").oninput = () => {
         $("thv").textContent = (+$("th").value / 100).toFixed(2);
         clearTimeout(debounce);
@@ -896,11 +1133,18 @@
       }
       async function colorFeature(file) {
         const bmp = await createImageBitmap(file);
-        const S = 32,
-          c = new OffscreenCanvas(S, S),
-          x = c.getContext("2d", { willReadFrequently: true });
+        const S = 32;
+        // older iPhones / iPads have no OffscreenCanvas, so fall back to a normal canvas
+        const c =
+          typeof OffscreenCanvas !== "undefined"
+            ? new OffscreenCanvas(S, S)
+            : Object.assign(document.createElement("canvas"), {
+                width: S,
+                height: S,
+              });
+        const x = c.getContext("2d", { willReadFrequently: true });
         x.drawImage(bmp, 0, 0, S, S);
-        bmp.close();
+        bmp.close && bmp.close();
         const d = x.getImageData(0, 0, S, S).data;
         const hist = new Float32Array(64),
           grid = new Float32Array(48);
@@ -926,13 +1170,23 @@
         return 0.5 * inter + 0.5 * Math.max(0, 1 - diff / 48);
       }
       async function sha256(file) {
-        const h = await crypto.subtle.digest(
-          "SHA-256",
-          await file.arrayBuffer(),
-        );
-        return [...new Uint8Array(h)]
-          .map((b) => b.toString(16).padStart(2, "0"))
-          .join("");
+        const buf = await file.arrayBuffer();
+        if (window.crypto && crypto.subtle) {
+          const h = await crypto.subtle.digest("SHA-256", buf);
+          return [...new Uint8Array(h)]
+            .map((b) => b.toString(16).padStart(2, "0"))
+            .join("");
+        }
+        // opening the page over http:// from a phone has no crypto.subtle, so use a built-in checksum instead
+        const u = new Uint8Array(buf);
+        let a = 0x811c9dc5,
+          b = 5381;
+        for (let i = 0; i < u.length; i++) {
+          a ^= u[i];
+          a = Math.imul(a, 16777619);
+          b = (Math.imul(b, 33) + u[i]) | 0;
+        }
+        return `${(a >>> 0).toString(16)}-${(b >>> 0).toString(16)}-${u.length}`;
       }
 
       async function computeSim() {
@@ -1190,7 +1444,10 @@
           const o = groups[other];
           txt.textContent = `⚠ A folder named “${o.name.trim()}” already exists — it is folder #${other + 1} in the list (${o.items.length} picture${o.items.length === 1 ? "" : "s"}).`;
           const go = btn("Go to it", () => {
-            o.el.scrollIntoView({ behavior: "smooth", block: "center" });
+            o.el.scrollIntoView({
+              behavior: reduceMotion() ? "auto" : "smooth",
+              block: "center",
+            });
             o.el.classList.add("flash");
             setTimeout(() => o.el.classList.remove("flash"), 1600);
           });
@@ -1288,29 +1545,49 @@
         render();
       }
 
-      /* ---------- "Move to" popup with search + new folder ---------- */
+      /* ---------- "Move to" popup: dropdown on big screens, bottom sheet on phones ---------- */
       const pop = document.createElement("div");
       pop.id = "mvPop";
       pop.hidden = true;
       pop.innerHTML =
         '<input type="text" id="mvSearch" placeholder="Search folders…" aria-label="Search folders" autocomplete="off"><div id="mvList"></div><button type="button" id="mvNew"></button>';
-      document.body.appendChild(pop);
+      const back = document.createElement("div");
+      back.id = "mvBack";
+      back.hidden = true;
+      document.body.append(back, pop);
       const mvSearch = pop.querySelector("#mvSearch"),
         mvList = pop.querySelector("#mvList"),
         mvNew = pop.querySelector("#mvNew");
       let popCtx = null;
+      const vv = window.visualViewport;
 
       function closePop(refocus) {
         if (pop.hidden) return;
         pop.hidden = true;
+        back.hidden = true;
         const c = popCtx;
         popCtx = null;
         if (c) {
           c.btn.setAttribute("aria-expanded", "false");
-          if (refocus && c.btn.isConnected) c.btn.focus();
+          if (refocus && c.btn.isConnected)
+            c.btn.focus({ preventScroll: true });
         }
       }
+      function sheetOffset() {
+        // keeps the sheet above the phone keyboard
+        if (!popCtx || !isSheet() || !vv) return;
+        pop.style.bottom =
+          Math.max(0, innerHeight - vv.height - vv.offsetTop) + "px";
+      }
       function place() {
+        const sheet = isSheet();
+        pop.classList.toggle("sheet", sheet);
+        back.hidden = !sheet;
+        if (sheet) {
+          pop.style.cssText = "";
+          sheetOffset();
+          return;
+        }
         const rc = popCtx.btn.getBoundingClientRect();
         if (rc.bottom < 0 || rc.top > innerHeight) return closePop(false);
         const w = Math.min(300, innerWidth - 16);
@@ -1337,11 +1614,11 @@
         const { r, g } = popCtx;
         closePop(false);
         const ng = { name: name || uniqueName("New folder"), items: [] };
-        groups.unshift(ng);
+        groups.splice(groups.indexOf(g) + 1, 0, ng); // right below the folder you were working in, so the page does not jump
         g.items.splice(g.items.indexOf(r), 1);
         ng.items.push(r);
         edited = true;
-        render(!name); // no name typed → jump to the name box so you can rename it
+        render(ng, !name);
       }
       function fillList() {
         const q = mvSearch.value.trim(),
@@ -1381,12 +1658,13 @@
         fillList();
         pop.hidden = false;
         place();
-        mvSearch.focus({ preventScroll: true });
+        if (!isTouch()) mvSearch.focus({ preventScroll: true }); // on phones the keyboard only opens when you tap the search bar
       }
       mvSearch.oninput = () => {
         fillList();
         place();
       };
+      back.onclick = () => closePop(false);
       pop.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
           e.preventDefault();
@@ -1416,23 +1694,32 @@
         }
       });
       document.addEventListener("pointerdown", (e) => {
-        if (!pop.hidden && !pop.contains(e.target) && !e.target.closest(".mv"))
+        if (
+          !pop.hidden &&
+          !pop.contains(e.target) &&
+          !back.contains(e.target) &&
+          !e.target.closest(".mv")
+        )
           closePop(false);
       });
       window.addEventListener(
         "scroll",
         () => {
-          if (popCtx) place();
+          if (popCtx && !isSheet()) place();
         },
         { passive: true },
       );
       window.addEventListener("resize", () => {
         if (popCtx) place();
       });
+      vv && vv.addEventListener("resize", sheetOffset);
+      vv && vv.addEventListener("scroll", sheetOffset);
 
       /* ---------- UI ---------- */
-      function render(focusFirst) {
+      // focusG = a folder to highlight (new folder). Your scroll position is always kept, so the page never jumps to the top.
+      function render(focusG, focusName) {
         closePop(false);
+        const keepY = window.scrollY;
         groups = groups.filter((g) => g.items.length || g.keepEmpty);
         const box = $("results");
         box.innerHTML = "";
@@ -1443,6 +1730,7 @@
           conflicts = 0;
           updateSummary();
           save();
+          window.scrollTo(0, keepY);
           return;
         }
 
@@ -1501,29 +1789,31 @@
           box.appendChild(sec);
         });
         checkNames();
-        if (focusFirst) {
-          const i = groups[0].el.querySelector("input");
-          i.focus();
-          i.select();
+        window.scrollTo(0, keepY); // stay exactly where you were
+        if (focusG && focusG.el) {
+          focusG.el.classList.add("flash");
+          setTimeout(() => focusG.el.classList.remove("flash"), 1600);
+          if (focusName !== false && !isTouch()) {
+            const i = focusG.el.querySelector("input");
+            i.focus({ preventScroll: true });
+            i.select();
+          }
         }
       }
       $("newFolder").onclick = () => {
-        groups.unshift({
+        const ng = {
           name: uniqueName("New folder"),
           items: [],
           keepEmpty: true,
-        });
+        };
+        groups.unshift(ng);
         edited = true;
-        render(true);
-        window.scrollTo({
-          top: $("summary").offsetTop - 20,
-          behavior: "smooth",
-        });
+        render(ng);
       };
       $("startOver").onclick = async () => {
         if (
           !confirm(
-            "Clear all saved progress and start over? The original pictures on your computer are not affected.",
+            "Clear all saved progress and start over? The original pictures on your device are not affected.",
           )
         )
           return;
@@ -1559,9 +1849,7 @@
       toTop.onclick = () =>
         window.scrollTo({
           top: 0,
-          behavior: matchMedia("(prefers-reduced-motion:reduce)").matches
-            ? "auto"
-            : "smooth",
+          behavior: reduceMotion() ? "auto" : "smooth",
         });
 
       /* ---------- Minimal ZIP writer ---------- */
@@ -1673,8 +1961,10 @@
           const a = document.createElement("a");
           a.href = URL.createObjectURL(blob);
           a.download = "organized-images.zip";
+          document.body.appendChild(a);
           a.click();
-          setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 30000);
           setStatus(
             `Done. ZIP has ${entries.length} pictures in ${new Set(entries.map((e) => e.zipPath.split("/")[0])).size} folders.`,
           );
@@ -1703,7 +1993,7 @@
             "Sorting, sorting, sorting…",
             "Stretch a little while you wait?",
             "I promise I'll be quick! …maybe.",
-            "Your pictures stay on your computer. I won't peek anywhere else!",
+            "Your pictures stay on your device. I won't peek anywhere else!",
             "Drink some water while you wait~",
             () => `About ${pct()}% done~ be patient, okay?`,
           ],
@@ -1729,11 +2019,23 @@
           error: ["Eek! Something went wrong… try again?"],
           poke: [
             "Hehe, that tickles!",
-            "Need help? Drag a folder onto the box~",
+            "Need help? Choose a folder to begin~",
             "Don't forget to rename your folders!",
             "Hi hi! I'm here if you need me~",
           ],
         };
+        const SVG = `<svg id="girl" viewBox="0 0 120 150" role="img" aria-label="Assistant" xmlns="http://www.w3.org/2000/svg">
+<path d="M18 70c0-40 20-58 42-58s42 18 42 58v50c0 8-8 12-14 8l-6-30H38l-6 30c-6 4-14 0-14-8z" fill="#5b3a8c"/>
+<path d="M34 118h52l8 32H26z" fill="#e8668b"/>
+<rect x="52" y="100" width="16" height="22" rx="6" fill="#ffe3d3"/>
+<ellipse cx="60" cy="68" rx="32" ry="36" fill="#ffe3d3"/>
+<path d="M26 66c0-26 14-40 34-40s34 14 34 40c-8-6-18-18-22-26-8 10-26 22-46 26z" fill="#6d47a8"/>
+<ellipse cx="47" cy="74" rx="5" ry="7" fill="#2b2140"/><ellipse cx="73" cy="74" rx="5" ry="7" fill="#2b2140"/>
+<circle cx="49" cy="71" r="2" fill="#fff"/><circle cx="75" cy="71" r="2" fill="#fff"/>
+<ellipse cx="38" cy="86" rx="6" ry="3.5" fill="#ff9fb5" opacity=".7"/><ellipse cx="82" cy="86" rx="6" ry="3.5" fill="#ff9fb5" opacity=".7"/>
+<path d="M54 90q6 6 12 0" stroke="#b5475f" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="90" cy="40" r="7" fill="#e8668b"/></svg>`;
+
         const pick = (a) => {
           let l;
           do {
