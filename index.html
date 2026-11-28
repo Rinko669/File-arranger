@@ -357,6 +357,87 @@
         padding: 40px 12px;
       }
 
+      /* ---- removed duplicates panel ---- */
+      .dupPanel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        margin: 0 0 16px;
+        overflow: hidden;
+        scroll-margin-top: 12px;
+      }
+      .dupPanel[hidden] {
+        display: none;
+      }
+      .dhead {
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .dhead .right {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .dnote {
+        margin: 0;
+        padding: 8px 14px;
+        color: var(--mute);
+        font-size: 0.85rem;
+        border-bottom: 1px solid var(--line);
+      }
+      #dupItems {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+      }
+      .pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1px;
+        background: var(--line);
+      }
+      .pair.one {
+        grid-template-columns: 1fr;
+      }
+      .pair figure {
+        margin: 0;
+        background: var(--panel);
+        min-width: 0;
+      }
+      .pair .thumb {
+        height: 110px;
+      }
+      .pair figcaption {
+        font-size: 0.72rem;
+        text-align: center;
+        color: var(--mute);
+        padding: 2px 4px;
+        border-top: 1px solid var(--line);
+      }
+      .dsel {
+        border-radius: 0;
+        border: 0;
+        border-top: 1px solid var(--line);
+        padding: 6px 8px;
+        font-size: 0.8rem;
+      }
+      .rst {
+        display: block;
+        width: 100%;
+        border: 0;
+        border-top: 1px solid var(--line);
+        border-radius: 0;
+        color: var(--accent);
+        font-weight: 600;
+        padding: 8px;
+      }
+      .rst:hover {
+        background: rgba(127, 127, 127, 0.14);
+      }
+
       /* ---- "Move to" popup with search (dropdown on big screens, bottom sheet on phones) ---- */
       #mvPop {
         position: fixed;
@@ -539,7 +620,6 @@
       }
 
       /* ================= RESPONSIVE ================= */
-      /* big monitors: wider page, bigger thumbnails */
       @media (min-width: 1400px) {
         .wrap {
           max-width: 1360px;
@@ -550,8 +630,10 @@
         .thumb {
           height: 150px;
         }
+        .pair .thumb {
+          height: 130px;
+        }
       }
-      /* tablets */
       @media (max-width: 900px) {
         .items {
           grid-template-columns: repeat(
@@ -560,7 +642,6 @@
           );
         }
       }
-      /* phones and small tablets */
       @media (max-width: 640px) {
         body {
           font-size: 14.5px;
@@ -590,6 +671,7 @@
           grid-template-columns: 1fr 1fr;
           width: 100%;
         }
+        .summary .row #dupBtn,
         .summary .row #zip {
           grid-column: 1/-1;
         }
@@ -613,6 +695,9 @@
           width: 100%;
           justify-content: space-between;
         }
+        .dhead {
+          padding: 10px;
+        }
         .nameWarn,
         .delBox {
           padding: 8px 10px;
@@ -625,7 +710,7 @@
         input[type="text"],
         select {
           font-size: 16px;
-        } /* stops iPhone zooming into fields */
+        }
         #waifu {
           max-width: calc(100vw - 80px);
         }
@@ -650,6 +735,12 @@
           gap: 10px;
           padding: 10px;
         }
+        #dupItems {
+          grid-template-columns: repeat(
+            auto-fill,
+            minmax(min(100%, 200px), 1fr)
+          );
+        }
         .thumb {
           height: 110px;
         }
@@ -657,7 +748,6 @@
           font-size: 0.76rem;
         }
       }
-      /* phones and tablets: no mouse, so no drag and drop */
       @media (hover: none) {
         .dragtxt {
           display: none;
@@ -669,7 +759,6 @@
           display: block;
         }
       }
-      /* fingers need bigger targets */
       @media (pointer: coarse) {
         button,
         .btn {
@@ -694,7 +783,6 @@
           height: 20px;
         }
       }
-      /* phone held sideways: no room for the assistant */
       @media (max-height: 430px) and (orientation: landscape) {
         #waifu {
           display: none;
@@ -709,10 +797,10 @@
     <div class="wrap">
       <h1>Image Group Organizer</h1>
       <p class="sub">
-        Pick a folder. Duplicates are deleted automatically, pictures that look
-        the same are grouped into folders, you name the folders, then download a
-        ZIP. Your pictures never leave your device, and your progress is saved
-        in this browser.
+        Pick a folder. Duplicates are removed automatically (you can view and
+        restore them), pictures that look the same are grouped into folders, you
+        name the folders, then download a ZIP. Your pictures never leave your
+        device, and your progress is saved in this browser.
       </p>
 
       <div class="drop" id="drop">
@@ -724,7 +812,7 @@
         </div>
         <div class="opts">
           <label
-            ><input type="checkbox" id="exact" checked /> Auto-delete duplicates
+            ><input type="checkbox" id="exact" checked /> Auto-remove duplicates
             (same picture, even resized / re-saved)</label
           >
           <label
@@ -784,9 +872,34 @@
         <div class="row" style="margin: 0">
           <button id="startOver">Start over</button>
           <button id="newFolder">+ New folder</button>
+          <button id="dupBtn" aria-controls="dupPanel" aria-expanded="false">
+            View duplicates (0)
+          </button>
           <button id="zip" class="primary">Download organized ZIP</button>
         </div>
       </div>
+
+      <section
+        class="dupPanel"
+        id="dupPanel"
+        hidden
+        aria-label="Removed duplicates"
+      >
+        <div class="dhead">
+          <strong id="dupTitle"></strong>
+          <div class="right">
+            <button id="restoreAll" class="small">Restore all</button>
+            <button id="dupClose" class="small">Close</button>
+          </div>
+        </div>
+        <p class="dnote">
+          These pictures are left out of your ZIP because they look the same as
+          another picture. “Removed” is the duplicate and “Kept” is the copy
+          that stayed. Restore any you want back.
+        </p>
+        <div class="items" id="dupItems"></div>
+      </section>
+
       <div id="results"></div>
     </div>
 
@@ -830,7 +943,8 @@
       let recs = [],
         sim = null,
         groups = [],
-        removedDupes = 0,
+        dupes = [],
+        dupOpen = false,
         models = null,
         debounce,
         conflicts = 0;
@@ -880,6 +994,7 @@
       const revokeAll = () => {
         recs.forEach((r) => URL.revokeObjectURL(r.url));
         (recs.badOnes || []).forEach((r) => URL.revokeObjectURL(r.url));
+        dupes.forEach((r) => URL.revokeObjectURL(r.url));
       };
       const uniqueName = (base) => {
         const used = new Set(groups.map(keyOf));
@@ -892,6 +1007,15 @@
       const isTouch = () => matchMedia("(pointer:coarse)").matches;
       const reduceMotion = () =>
         matchMedia("(prefers-reduced-motion:reduce)").matches;
+      const groupOf = (rec) =>
+        (rec && groups.find((g) => g.items.includes(rec))) || null;
+      // the picture that stayed in your folders for a removed duplicate (follows the chain if needed)
+      function keptOf(d) {
+        let o = d.dupOf,
+          guard = 0;
+        while (o && o.isDup && guard++ < 50) o = o.dupOf;
+        return o && !o.isDup ? o : null;
+      }
 
       /* ---------- saved progress (IndexedDB) ---------- */
       function openDB() {
@@ -928,6 +1052,9 @@
               size: r.size,
               emb: r.emb || null,
               col: r.col || null,
+              dup: r.isDup ? 1 : 0,
+              kind: r.kind || null,
+              of: r.dupOf ? r.dupOf.id : null,
             }),
           );
         });
@@ -936,14 +1063,13 @@
         saveT = setTimeout(saveNow, 300);
       }
       async function saveNow() {
-        if (!db || (!recs.length && !groups.length)) return;
+        if (!db || (!recs.length && !groups.length && !dupes.length)) return;
         const meta = {
           groups: groups.map((g) => ({
             name: g.name,
             keepEmpty: !!g.keepEmpty,
             ids: g.items.map((r) => r.id),
           })),
-          removedDupes,
           th: +$("th").value,
           exact: $("exact").checked,
           single: $("single").checked,
@@ -978,10 +1104,17 @@
             f.url = URL.createObjectURL(f.file);
             byId.set(f.id, f);
           });
-          recs = files.filter((f) => f.emb);
-          recs.badOnes = files.filter((f) => !f.emb);
+          dupes = files
+            .filter((f) => f.dup)
+            .map((f) => {
+              f.isDup = true;
+              f.dupOf = f.of != null ? byId.get(f.of) || null : null;
+              return f;
+            });
+          const live = files.filter((f) => !f.dup);
+          recs = live.filter((f) => f.emb);
+          recs.badOnes = live.filter((f) => !f.emb);
           nextId = meta.nextId || files.length + 1;
-          removedDupes = meta.removedDupes || 0;
           edited = !!meta.edited;
           $("th").value = meta.th;
           $("thv").textContent = (meta.th / 100).toFixed(2);
@@ -995,7 +1128,7 @@
             items: g.ids.map((id) => byId.get(id)).filter(Boolean),
           }));
           const placed = new Set(groups.flatMap((g) => g.items));
-          const lost = files.filter((f) => !placed.has(f));
+          const lost = live.filter((f) => !placed.has(f));
           if (lost.length) {
             let u = groups.find((g) => keyOf(g) === "unsorted");
             if (!u) groups.push((u = { name: "Unsorted", items: [] }));
@@ -1004,7 +1137,7 @@
           $("bar").style.display = "none";
           $("tune").style.display = "block";
           setStatus(
-            `Restored your saved progress (${files.length} pictures). Nothing was lost.`,
+            `Restored your saved progress (${live.length} pictures). Nothing was lost.`,
           );
           render();
         } catch (e) {
@@ -1218,11 +1351,32 @@
         recs.badOnes = bad;
         sim = ns;
       }
+      // add restored pictures back into the similarity data
+      function growSim(list) {
+        const old = sim || new Float32Array(0);
+        const n = recs.length,
+          k = list.length,
+          nn = n + k,
+          ns = new Float32Array(nn * nn);
+        for (let a = 0; a < n; a++)
+          ns.set(old.subarray(a * n, a * n + n), a * nn);
+        recs.push(...list);
+        for (let a = n; a < nn; a++) {
+          ns[a * nn + a] = 1;
+          for (let b = 0; b < a; b++) {
+            const s =
+              W_AI * dot(recs[a].emb, recs[b].emb) +
+              W_COLOR * colorSim(recs[a].col, recs[b].col);
+            ns[a * nn + b] = ns[b * nn + a] = s;
+          }
+        }
+        sim = ns;
+      }
 
       /* ---------- main scan ---------- */
       async function run(all) {
         if (
-          (recs.length || groups.length) &&
+          (recs.length || groups.length || dupes.length) &&
           !confirm(
             "This replaces your saved progress with a new scan. Continue?",
           )
@@ -1230,6 +1384,8 @@
           return;
         revokeAll();
         groups = [];
+        dupes = [];
+        dupOpen = false;
         sim = null;
         edited = false;
         nextId = 1;
@@ -1238,6 +1394,7 @@
         $("results").innerHTML = "";
         $("summary").style.display = "none";
         $("tune").style.display = "none";
+        $("dupPanel").hidden = true;
         if (db) {
           try {
             await clearAll();
@@ -1261,7 +1418,7 @@
         }
 
         try {
-          removedDupes = 0;
+          // 1) exact duplicates (same file) are moved aside, not thrown away
           if ($("exact").checked) {
             const bySize = new Map();
             recs.forEach((r) =>
@@ -1274,16 +1431,19 @@
             const total = sets.flat().length;
             let done = 0;
             for (const set of sets) {
-              const seen = new Set();
+              const seen = new Map();
               for (const r of set) {
                 const k = await sha256(r.file);
-                if (seen.has(k)) gone.add(r);
-                else seen.add(k);
+                if (seen.has(k)) {
+                  r.isDup = true;
+                  r.kind = "exact";
+                  r.dupOf = seen.get(k);
+                  gone.add(r);
+                } else seen.set(k, r);
                 progress(++done / total);
               }
             }
-            gone.forEach((r) => URL.revokeObjectURL(r.url));
-            removedDupes += gone.size;
+            dupes.push(...gone);
             recs = recs.filter((r) => !gone.has(r));
           }
 
@@ -1300,12 +1460,22 @@
             if (i % 3 === 0)
               setStatus(`Looking at picture ${i} of ${recs.length}…`);
           }
+          // an exact copy looks exactly like its original, so it shares the original's data (needed if you restore it)
+          for (const d of dupes) {
+            if (d.kind !== "exact") continue;
+            const o = keptOf(d);
+            if (o && o.emb) {
+              d.emb = o.emb;
+              d.col = o.col;
+            }
+          }
           const bad = recs.filter((r) => !r.emb);
           recs = recs.filter((r) => r.emb);
 
           setStatus("Comparing pictures…");
           await computeSim();
 
+          // 2) near-identical copies (resized / re-saved): keep the biggest, move the rest aside
           if ($("exact").checked) {
             const n = recs.length;
             const order = recs
@@ -1313,9 +1483,13 @@
               .sort((a, b) => recs[b].size - recs[a].size);
             const keepIdx = [];
             for (const k of order) {
-              if (keepIdx.some((j) => sim[k * n + j] >= NEAR_DUP)) {
-                removedDupes++;
-                URL.revokeObjectURL(recs[k].url);
+              const j = keepIdx.find((j) => sim[k * n + j] >= NEAR_DUP);
+              if (j !== undefined) {
+                const r = recs[k];
+                r.isDup = true;
+                r.kind = "similar";
+                r.dupOf = recs[j];
+                dupes.push(r);
               } else keepIdx.push(k);
             }
             if (keepIdx.length !== n) shrink(keepIdx);
@@ -1325,7 +1499,7 @@
           if (db) {
             setStatus("Saving your progress…");
             try {
-              await saveFiles([...recs, ...bad]);
+              await saveFiles([...recs, ...bad, ...dupes]);
             } catch (e) {
               console.warn("save files failed", e);
               saveFailed = true;
@@ -1397,7 +1571,9 @@
         const total = groups.reduce((s, g) => s + g.items.length, 0);
         $("sumText").textContent =
           `${groups.length} folders · ${total} pictures` +
-          (removedDupes ? ` · ${removedDupes} duplicates deleted` : "");
+          (dupes.length
+            ? ` · ${dupes.length} duplicate${dupes.length === 1 ? "" : "s"} removed`
+            : "");
         if (conflicts) {
           const s = document.createElement("span");
           s.className = "bad";
@@ -1530,6 +1706,9 @@
         });
         if (keepIdx.length !== recs.length) shrink(keepIdx);
         recs.badOnes = (recs.badOnes || []).filter((r) => !set.has(r));
+        dupes.forEach((d) => {
+          if (d.dupOf && set.has(d.dupOf)) d.dupOf = null;
+        }); // its kept copy is gone
         g.items.forEach((r) => URL.revokeObjectURL(r.url));
         if (db) {
           try {
@@ -1544,6 +1723,141 @@
         edited = true;
         render();
       }
+
+      /* ---------- removed duplicates: view + restore ---------- */
+      async function restoreMany(list, forced) {
+        const withData = list.filter((d) => d.emb && d.col),
+          without = list.filter((d) => !(d.emb && d.col));
+        if (withData.length) growSim(withData);
+        (recs.badOnes = recs.badOnes || []).push(...without);
+        const getUns = () => {
+          let u = groups.find((x) => keyOf(x) === "unsorted");
+          if (!u) {
+            u = { name: "Unsorted", items: [] };
+            groups.push(u);
+          }
+          return u;
+        };
+        for (const d of list) {
+          const g = forced || groupOf(keptOf(d)) || getUns();
+          g.items.push(d);
+          d.isDup = false;
+          d.kind = null;
+          d.dupOf = null;
+          const at = dupes.indexOf(d);
+          if (at >= 0) dupes.splice(at, 1);
+        }
+        edited = true;
+        if (db) {
+          try {
+            await saveFiles(list);
+          } catch (e) {
+            console.warn(e);
+          }
+        }
+      }
+      function renderDupes() {
+        const n = dupes.length;
+        if (!n) dupOpen = false;
+        const b = $("dupBtn");
+        b.textContent = dupOpen ? "Hide duplicates" : `View duplicates (${n})`;
+        b.disabled = !n;
+        b.setAttribute("aria-expanded", String(dupOpen));
+        const panel = $("dupPanel");
+        panel.hidden = !dupOpen;
+        if (!dupOpen) return;
+        $("dupTitle").textContent =
+          `${n} duplicate${n === 1 ? "" : "s"} removed`;
+        const wrap = $("dupItems");
+        wrap.textContent = "";
+        const fig = (src, cap) => {
+          const f = document.createElement("figure");
+          const t = document.createElement("div");
+          t.className = "thumb";
+          const im = document.createElement("img");
+          im.loading = "lazy";
+          im.alt = "";
+          im.src = src;
+          t.appendChild(im);
+          const c = document.createElement("figcaption");
+          c.textContent = cap;
+          f.append(t, c);
+          return f;
+        };
+        dupes.forEach((d) => {
+          const o = keptOf(d),
+            kg = groupOf(o);
+          const el = document.createElement("div");
+          el.className = "item";
+          const pair = document.createElement("div");
+          pair.className = "pair" + (o ? "" : " one");
+          pair.appendChild(fig(d.url, "Removed"));
+          if (o) pair.appendChild(fig(o.url, "Kept"));
+          const meta = document.createElement("div");
+          meta.className = "meta";
+          meta.innerHTML = "<b></b><small></small><small></small>";
+          meta.querySelector("b").textContent = d.file.name;
+          const sm = meta.querySelectorAll("small");
+          sm[0].textContent = `${fmtSize(d.size)} · ${d.kind === "exact" ? "Exact copy" : "Looks the same"}`;
+          sm[1].textContent = o
+            ? `Copy of: ${o.file.name}`
+            : "The picture it copied was deleted";
+          const sel = document.createElement("select");
+          sel.className = "dsel";
+          sel.setAttribute("aria-label", "Restore into folder");
+          sel.add(
+            new Option(
+              `Restore into: ${kg ? kg.name.trim() || "(no name)" : "Unsorted"} (with kept copy)`,
+              "",
+            ),
+          );
+          groups.forEach((g, gi) =>
+            sel.add(
+              new Option(
+                `Restore into: ${g.name.trim() || "(no name)"}`,
+                String(gi),
+              ),
+            ),
+          );
+          const rb = btn(
+            "Restore",
+            async () => {
+              rb.disabled = true;
+              const target = sel.value === "" ? null : groups[+sel.value];
+              await restoreMany([d], target);
+              render(groupOf(d), false);
+            },
+            "rst",
+          );
+          el.append(pair, meta, sel, rb);
+          wrap.appendChild(el);
+        });
+      }
+      $("dupBtn").onclick = () => {
+        dupOpen = !dupOpen;
+        renderDupes();
+        if (dupOpen)
+          $("dupPanel").scrollIntoView({
+            behavior: reduceMotion() ? "auto" : "smooth",
+            block: "start",
+          });
+      };
+      $("dupClose").onclick = () => {
+        dupOpen = false;
+        renderDupes();
+        $("summary").scrollIntoView({ block: "nearest" });
+      };
+      $("restoreAll").onclick = async () => {
+        if (!dupes.length) return;
+        if (
+          !confirm(
+            `Put all ${dupes.length} duplicate${dupes.length === 1 ? "" : "s"} back into your folders?`,
+          )
+        )
+          return;
+        await restoreMany([...dupes]);
+        render();
+      };
 
       /* ---------- "Move to" popup: dropdown on big screens, bottom sheet on phones ---------- */
       const pop = document.createElement("div");
@@ -1574,7 +1888,6 @@
         }
       }
       function sheetOffset() {
-        // keeps the sheet above the phone keyboard
         if (!popCtx || !isSheet() || !vv) return;
         pop.style.bottom =
           Math.max(0, innerHeight - vv.height - vv.offsetTop) + "px";
@@ -1658,7 +1971,7 @@
         fillList();
         pop.hidden = false;
         place();
-        if (!isTouch()) mvSearch.focus({ preventScroll: true }); // on phones the keyboard only opens when you tap the search bar
+        if (!isTouch()) mvSearch.focus({ preventScroll: true });
       }
       mvSearch.oninput = () => {
         fillList();
@@ -1716,7 +2029,7 @@
       vv && vv.addEventListener("scroll", sheetOffset);
 
       /* ---------- UI ---------- */
-      // focusG = a folder to highlight (new folder). Your scroll position is always kept, so the page never jumps to the top.
+      // focusG = a folder to highlight (new / restored). Your scroll position is always kept, so the page never jumps to the top.
       function render(focusG, focusName) {
         closePop(false);
         const keepY = window.scrollY;
@@ -1729,6 +2042,7 @@
             '<div class="empty">No folders. Use “+ New folder”, or “Start over” to scan again.</div>';
           conflicts = 0;
           updateSummary();
+          renderDupes();
           save();
           window.scrollTo(0, keepY);
           return;
@@ -1788,8 +2102,9 @@
           });
           box.appendChild(sec);
         });
+        renderDupes();
         checkNames();
-        window.scrollTo(0, keepY); // stay exactly where you were
+        window.scrollTo(0, keepY);
         if (focusG && focusG.el) {
           focusG.el.classList.add("flash");
           setTimeout(() => focusG.el.classList.remove("flash"), 1600);
@@ -1821,10 +2136,11 @@
         revokeAll();
         recs = [];
         groups = [];
+        dupes = [];
+        dupOpen = false;
         sim = null;
         edited = false;
         nextId = 1;
-        removedDupes = 0;
         if (db) {
           try {
             await clearAll();
@@ -1836,6 +2152,7 @@
         $("summary").style.display = "none";
         $("tune").style.display = "none";
         $("applyRow").hidden = true;
+        $("dupPanel").hidden = true;
         setStatus("Cleared. Choose a folder to start.");
       };
 
@@ -2010,6 +2327,7 @@
             "All done! Now name your folders~",
             "Finished! Check the groups, then rename them!",
             "Ta-da! Fix any wrong ones with the Move to button~",
+            "Copies are tucked away safely. Tap View duplicates if you want any back~",
           ],
           zipDone: ["Your ZIP is ready! Great job~", "Yay! All organized!"],
           restored: ["Welcome back! I kept everything safe for you~"],
