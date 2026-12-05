@@ -108,44 +108,45 @@
           </button>
           <button id="zip" class="primary">Download organized ZIP</button>
         </div>
-        <div class="searchBar" id="searchBar" role="search">
-          <div class="sbRow">
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.4"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="11" cy="11" r="7" />
-              <path d="M20 20l-3.5-3.5" />
-            </svg>
-            <input
-              type="text"
-              id="q"
-              placeholder="Search folders or pictures…"
-              aria-label="Search folders and picture names"
-              autocomplete="off"
-              autocapitalize="off"
-              spellcheck="false"
-              enterkeyhint="search"
-            />
-            <button
-              type="button"
-              id="qClear"
-              aria-label="Clear search"
-              title="Clear search"
-              hidden
-            >
-              ✕
-            </button>
-          </div>
-          <div class="qInfo" id="qInfo" aria-live="polite"></div>
+      </div>
+
+      <div class="searchBar" id="searchBar" role="search">
+        <div class="sbRow">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+          <input
+            type="text"
+            id="q"
+            placeholder="Search folders or pictures…  (press /)"
+            aria-label="Search folders and picture names"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            enterkeyhint="search"
+          />
+          <button
+            type="button"
+            id="qClear"
+            aria-label="Clear search"
+            title="Clear search"
+            hidden
+          >
+            ✕
+          </button>
         </div>
+        <div class="qInfo" id="qInfo" aria-live="polite"></div>
       </div>
 
       <section
@@ -243,6 +244,38 @@
           <div class="askBtns">
             <button type="button" id="askNo" class="primary"></button>
             <button type="button" id="askYes"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="dl" hidden>
+      <div
+        class="askCard"
+        id="dlCard"
+        tabindex="-1"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="dlTitle"
+        aria-describedby="dlSayFull"
+      >
+        <div class="askGirl dlGirl">
+          <img id="dlGirl" src="chisa.png" alt="" />
+        </div>
+        <div class="askBox">
+          <div class="askBubble">
+            <h2 id="dlTitle"></h2>
+            <p id="dlSay" aria-hidden="true"></p>
+            <p id="dlSayFull" class="srOnly" role="status"></p>
+          </div>
+          <div class="dlProg" id="dlProg"><i id="dlFill"></i></div>
+          <div class="dlInfo" id="dlInfo"></div>
+          <ul class="dlList" id="dlList" hidden></ul>
+          <div class="askBtns">
+            <button type="button" id="dlAgain" hidden>Download again</button>
+            <button type="button" id="dlClose" class="primary" disabled>
+              Please wait…
+            </button>
           </div>
         </div>
       </div>
@@ -890,7 +923,7 @@
         $("dupPanel").hidden = true;
         $("listBar").style.display = "none";
         qEl.value = "";
-        $("searchBar").style.display = "flex";
+        $("searchBar").style.display = "none";
         refreshSel();
         if (db) {
           try {
@@ -2469,7 +2502,7 @@
           date: ((y - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate(),
         };
       }
-      async function buildZip(entries) {
+      async function buildZip(entries, onProgress) {
         const enc = new TextEncoder(),
           parts = [],
           central = [];
@@ -2506,6 +2539,7 @@
           central.push(ch.buffer, name);
           offset += 30 + name.length + data.length;
           progress(++i / entries.length);
+          if (onProgress) onProgress(i / entries.length);
           if (i % 5 === 0)
             setStatus(`Zipping ${i} of ${entries.length} pictures…`);
           if (offset > 4_000_000_000)
@@ -2524,44 +2558,232 @@
       }
 
       $("zip").onclick = async () => {
-        if (conflicts) return;
-        const entries = [],
-          usedPaths = new Set();
-        for (const g of groups) {
-          if (!g.items.length) continue;
-          const folder = safe(g.name.trim());
-          for (const r of g.items) {
-            const nm = r.file.name,
-              d = nm.lastIndexOf(".");
-            const stem = d > 0 ? nm.slice(0, d) : nm,
-              ext = d > 0 ? nm.slice(d) : "";
-            let p = `${folder}/${nm}`,
-              k = 2;
-            while (usedPaths.has(p.toLowerCase()))
-              p = `${folder}/${stem} (${k++})${ext}`;
-            usedPaths.add(p.toLowerCase());
-            entries.push({ file: r.file, zipPath: p });
-          }
+        /* ---------- download pop-up: the waifu talks while your ZIP is made ---------- */
+        let dlOpen = false,
+          dlBusy = false,
+          dlTimer = 0,
+          typeTok = 0,
+          dlOpener = null,
+          lastZip = null;
+        const DL_WAIT = [
+          "Okay~ I'm packing your pictures now! Please be patient~",
+          "I'm putting every picture in its own folder…",
+          "Almost there… don't close the tab, okay?",
+          "Zipping, zipping, zipping…",
+          "Your pictures stay on your device~ I'm only packing them!",
+          "Hehe, so many pretty pictures~",
+          "Good things take time! Fighting~",
+        ];
+        const DL_DONE = [
+          "Ta-da! I started the download for you~ Look for organized-images.zip in your Downloads folder!",
+          "All packed! Check your Downloads folder~ Great job organizing!",
+          "Yay! Everything is sorted and zipped~ The download should start by itself!",
+        ];
+        function swapDlSvg() {
+          const g = $("dlGirl");
+          if (!g || g.tagName !== "IMG") return;
+          const t = document.createElement("div");
+          t.innerHTML = GIRL_SVG("dlGirl");
+          g.replaceWith(t.firstChild);
         }
-        if (!entries.length) return;
-        $("zip").disabled = true;
-        try {
-          const blob = await buildZip(entries);
+        $("dlGirl").addEventListener("error", swapDlSvg);
+
+        // she "talks": the text appears letter by letter while she bounces
+        function typeSay(text, after) {
+          const el = $("dlSay"),
+            girl = document.querySelector(".dlGirl"),
+            tok = ++typeTok;
+          $("dlSayFull").textContent = text; // screen readers get the whole line at once
+          el.textContent = "";
+          if (reduceMotion()) {
+            el.textContent = text;
+            girl.classList.remove("talking");
+            el.classList.remove("dlTyping");
+            if (after) after();
+            return;
+          }
+          girl.classList.add("talking");
+          el.classList.add("dlTyping");
+          let i = 0;
+          (function step() {
+            if (tok !== typeTok) return;
+            i++;
+            el.textContent = text.slice(0, i);
+            if (i < text.length) {
+              setTimeout(step, ".!?~…".includes(text[i - 1]) ? 150 : 24);
+            } else {
+              girl.classList.remove("talking");
+              el.classList.remove("dlTyping");
+              if (after) after();
+            }
+          })();
+        }
+        function saveBlob(blob, name) {
           const a = document.createElement("a");
           a.href = URL.createObjectURL(blob);
-          a.download = "organized-images.zip";
+          a.download = name;
           document.body.appendChild(a);
           a.click();
           a.remove();
           setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-          setStatus(
-            `Done. ZIP has ${entries.length} pictures in ${new Set(entries.map((e) => e.zipPath.split("/")[0])).size} folders.`,
-          );
-        } catch (err) {
-          setStatus("Could not create ZIP: " + err.message);
         }
-        $("bar").style.display = "none";
-        updateSummary();
+        function openDownload(n) {
+          dlOpener = document.activeElement;
+          dlOpen = dlBusy = true;
+          $("dlTitle").textContent = "Packing your ZIP…";
+          $("dlProg").hidden = false;
+          $("dlFill").style.width = "0%";
+          $("dlInfo").textContent = `Packing 0 of ${n} pictures…`;
+          $("dlList").hidden = true;
+          $("dlList").textContent = "";
+          $("dlAgain").hidden = true;
+          const c = $("dlClose");
+          c.disabled = true;
+          c.textContent = "Please wait…";
+          const g = $("dlGirl");
+          if (g.tagName === "IMG" && g.complete && g.naturalWidth === 0)
+            swapDlSvg(); // chisa.png missing
+          $("dl").hidden = false;
+          $("dlCard").focus();
+          let k = 0;
+          const loop = () => {
+            if (!dlBusy) return;
+            typeSay(DL_WAIT[k++ % DL_WAIT.length], () => {
+              dlTimer = setTimeout(loop, 2600);
+            });
+          };
+          loop();
+        }
+        function dlProgress(p, n) {
+          $("dlFill").style.width = p * 100 + "%";
+          $("dlInfo").textContent =
+            `Packing ${Math.min(n, Math.round(p * n))} of ${n} pictures…`;
+        }
+        function finishDownload({ n, folders, size, name }) {
+          dlBusy = false;
+          clearTimeout(dlTimer);
+          $("dlTitle").textContent = "Your ZIP is ready!";
+          $("dlFill").style.width = "100%";
+          $("dlInfo").textContent =
+            `${name} · ${n} picture${n === 1 ? "" : "s"} in ${folders.length} folder${folders.length === 1 ? "" : "s"} · ${fmtSize(size)}`;
+          const ul = $("dlList");
+          ul.textContent = "";
+          folders.forEach(([nm, cnt]) => {
+            const li = document.createElement("li"),
+              a = document.createElement("span"),
+              b = document.createElement("span");
+            a.textContent = nm;
+            b.textContent = `${cnt} picture${cnt === 1 ? "" : "s"}`;
+            li.append(a, b);
+            ul.appendChild(li);
+          });
+          ul.hidden = !folders.length;
+          $("dlAgain").hidden = false;
+          const c = $("dlClose");
+          c.disabled = false;
+          c.textContent = "Done";
+          c.focus();
+          typeSay(DL_DONE[Math.floor(Math.random() * DL_DONE.length)], () => {
+            dlTimer = setTimeout(() => {
+              if (dlOpen && !dlBusy)
+                typeSay("If nothing downloaded, press “Download again”~");
+            }, 3500);
+          });
+        }
+        function failDownload(msg) {
+          dlBusy = false;
+          clearTimeout(dlTimer);
+          $("dlTitle").textContent = "Eek! Something went wrong…";
+          $("dlProg").hidden = true;
+          $("dlInfo").textContent = msg;
+          const c = $("dlClose");
+          c.disabled = false;
+          c.textContent = "Close";
+          c.focus();
+          typeSay("I couldn't make the ZIP… please try again~");
+        }
+        function closeDownload() {
+          if (dlBusy) return; // still packing
+          dlOpen = false;
+          typeTok++; // stop her mid-sentence
+          clearTimeout(dlTimer);
+          $("dl").hidden = true;
+          if (dlOpener && dlOpener.isConnected)
+            dlOpener.focus({ preventScroll: true });
+          waifu.say("Thank you for using me~ See you again!");
+        }
+        $("dlClose").onclick = closeDownload;
+        $("dlAgain").onclick = () => {
+          if (!lastZip) return;
+          saveBlob(lastZip.blob, lastZip.name);
+          typeSay("Started it again~ Check your Downloads folder!");
+        };
+        $("dl").addEventListener("click", (e) => {
+          if (e.target === $("dl")) closeDownload(); // tapping outside closes it
+        });
+        $("dl").addEventListener("keydown", (e) => {
+          e.stopPropagation(); // keep the page's shortcuts (like "/") quiet while it is open
+          if (e.key === "Escape") {
+            e.preventDefault();
+            closeDownload();
+          } else if (e.key === "Tab") {
+            e.preventDefault();
+            const els = [$("dlAgain"), $("dlClose")].filter(
+              (b) => !b.hidden && !b.disabled,
+            );
+            if (!els.length) return $("dlCard").focus();
+            const i = els.indexOf(document.activeElement);
+            els[(i + (e.shiftKey ? els.length - 1 : 1)) % els.length].focus();
+          }
+        });
+
+        $("zip").onclick = async () => {
+          if (conflicts) return;
+          const entries = [],
+            usedPaths = new Set(),
+            folders = [];
+          for (const g of groups) {
+            if (!g.items.length) continue;
+            const folder = safe(g.name.trim());
+            folders.push([folder, g.items.length]);
+            for (const r of g.items) {
+              const nm = r.file.name,
+                d = nm.lastIndexOf(".");
+              const stem = d > 0 ? nm.slice(0, d) : nm,
+                ext = d > 0 ? nm.slice(d) : "";
+              let p = `${folder}/${nm}`,
+                k = 2;
+              while (usedPaths.has(p.toLowerCase()))
+                p = `${folder}/${stem} (${k++})${ext}`;
+              usedPaths.add(p.toLowerCase());
+              entries.push({ file: r.file, zipPath: p });
+            }
+          }
+          if (!entries.length) return;
+          $("zip").disabled = true;
+          openDownload(entries.length);
+          try {
+            const blob = await buildZip(entries, (p) =>
+              dlProgress(p, entries.length),
+            );
+            lastZip = { blob, name: "organized-images.zip" };
+            saveBlob(blob, lastZip.name);
+            setStatus(
+              `Done. ZIP has ${entries.length} pictures in ${folders.length} folders.`,
+            );
+            finishDownload({
+              n: entries.length,
+              folders,
+              size: blob.size,
+              name: lastZip.name,
+            });
+          } catch (err) {
+            setStatus("Could not create ZIP: " + err.message);
+            failDownload(err.message);
+          }
+          $("bar").style.display = "none";
+          updateSummary();
+        };
       };
 
       /* ---------- AI waifu assistant ---------- */
